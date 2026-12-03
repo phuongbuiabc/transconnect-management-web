@@ -33,11 +33,7 @@ import {
   AdminServiceDetailPage,
   AdminServicesPage,
 } from '../features/transport/pages/AdminServicesPage';
-import {
-  AdminTripsPage,
-  OrderVerifyPage,
-  StationPage,
-} from '../features/transport/pages/AdminTripsPage';
+import { AdminTripsPage, OrderVerifyPage } from '../features/transport/pages/AdminTripsPage';
 function AdminLanding() {
   const auth = useAuth();
   return (
@@ -49,9 +45,7 @@ function AdminLanding() {
             ? 'services'
             : auth.user?.permissions.includes('users.manage')
               ? 'accounts'
-              : auth.user?.permissions.includes('stations.confirm')
-                ? 'station'
-                : 'locations'
+              : 'locations'
       }
       replace
     />
@@ -96,7 +90,6 @@ export default function App() {
           <Route path="services/:id" element={<AdminServiceDetailPage />} />
           <Route path="trips" element={<AdminTripsPage />} />
           <Route path="bookings" element={<AdminBookingsPage />} />
-          <Route path="station" element={<StationPage />} />
         </Route>
       </Route>
       <Route path="/" element={<Navigate to="/admin" replace />} />

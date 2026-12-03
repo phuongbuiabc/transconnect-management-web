@@ -245,16 +245,6 @@ export function useAdminTrips(from: string, to: string, status: string) {
   return useFoundation(load);
 }
 
-/** Bến xe mô phỏng: tra lệnh theo số; chuỗi rỗng thì không gọi API. */
-export function useStationOrder(number: string) {
-  const load = useCallback(
-    (signal: AbortSignal) =>
-      number ? tripsApi.stationFind(number, signal) : Promise.resolve(null),
-    [number],
-  );
-  return useFoundation(load);
-}
-
 export function useOrderVerification(code: string) {
   const load = useCallback((signal: AbortSignal) => tripsApi.verify(code, signal), [code]);
   return useFoundation(load);

@@ -56,6 +56,8 @@ export interface Trip {
   version: number;
   stops?: TripStop[] | null;
   events?: TripEvent[] | null;
+  /** Chỉ có ở chi tiết chuyến: số vé tổ lái đã soát lên xe. */
+  boardedCount?: number | null;
 }
 
 export interface TransportOrderEvent {
@@ -131,10 +133,40 @@ export const crewRoleLabels: Record<CrewRole, string> = {
 export const orderStatusLabels: Record<OrderStatus, string> = {
   Issued: 'Đã cấp, chờ tài xế nhận',
   Acknowledged: 'Tài xế đã nhận, chờ xuất bến',
-  DepartureConfirmed: 'Bến đã xác nhận xuất bến',
-  ArrivalConfirmed: 'Bến đã xác nhận đến bến',
+  DepartureConfirmed: 'Đã xuất bến (nhà xe ghi nhận)',
+  ArrivalConfirmed: 'Đã đến nơi (nhà xe ghi nhận)',
   Revoked: 'Đã thu hồi',
 };
+
+/** Ai ghi sự kiện vào lệnh vận chuyển (Q-M3-010 C: không còn bến xe). */
+export const orderActorLabels: Record<string, string> = {
+  Organization: 'Nhà xe',
+  Crew: 'Tài xế',
+  System: 'Hệ thống',
+};
+
+export const orderActionLabels: Record<string, string> = {
+  Issued: 'Cấp lệnh',
+  Acknowledged: 'Tài xế nhận lệnh',
+  DepartureConfirmed: 'Xuất bến',
+  ArrivalConfirmed: 'Đến nơi',
+  Revoked: 'Thu hồi',
+};
+
+/** Số khách nhà xe tự nhập khi xuất bến/kết thúc: bỏ trống được, nếu có thì 0–100. */
+export function parsePassengerCount(text: string): number | null | 'invalid' {
+  const value = text.trim();
+  if (!value) return null;
+  if (!/^\d{1,3}$/.test(value)) return 'invalid';
+  const n = Number(value);
+  return n <= 100 ? n : 'invalid';
+}
+
+/** Gợi ý điền sẵn ô số khách từ số vé đã soát lên xe; không có vé soát thì để trống. */
+export function suggestedPassengerCount(trip: Pick<Trip, 'boardedCount'>): string {
+  const n = trip.boardedCount ?? 0;
+  return n > 0 && n <= 100 ? String(n) : '';
+}
 
 export const tripActionLabels: Record<string, string> = {
   Generated: 'Sinh từ lịch',

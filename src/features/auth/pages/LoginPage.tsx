@@ -11,6 +11,7 @@ const systemAccounts = [
   { id: 'developer', email: null, name: 'Developer' },
   { id: 'data-engineer', email: null, name: 'Data engineer' },
   { id: 'accountant', email: null, name: 'Accountant' },
+  { id: 'other', email: null, name: 'Tài khoản nội bộ khác (nhập email)' },
 ];
 
 export function LoginPage({ portal }: { portal: 'InternalAdmin' | 'Operator' }) {
@@ -29,7 +30,8 @@ export function LoginPage({ portal }: { portal: 'InternalAdmin' | 'Operator' }) 
   }, [error]);
   const isPartner = accountGroup === 'Operator';
   const systemAccount = systemAccounts.find((account) => account.id === systemAccountId);
-  const accountUnavailable = !isPartner && !systemAccount?.email;
+  const otherSystemAccount = !isPartner && systemAccountId === 'other';
+  const accountUnavailable = !isPartner && !otherSystemAccount && !systemAccount?.email;
   const heading = isPartner ? 'Đăng nhập doanh nghiệp' : 'Đăng nhập hệ thống';
   const fieldNames: Record<string, { id: string; label: string }> = {
     email: { id: 'email', label: isPartner ? 'Email' : 'Tài khoản' },
@@ -53,7 +55,7 @@ export function LoginPage({ portal }: { portal: 'InternalAdmin' | 'Operator' }) 
     return <Navigate to={auth.user.accountGroup === 'Operator' ? '/partner' : '/admin'} replace />;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const loginEmail = isPartner ? email.trim() : systemAccount?.email;
+    const loginEmail = isPartner || otherSystemAccount ? email.trim() : systemAccount?.email;
     if (busy || !loginEmail) return;
     setBusy(true);
     setError(null);
@@ -221,6 +223,22 @@ export function LoginPage({ portal }: { portal: 'InternalAdmin' | 'Operator' }) 
                   <Icon name="right" className="system-account-chevron" />
                 </div>
               )}
+              {otherSystemAccount ? (
+                <>
+                  <label htmlFor="system-email">Email tài khoản nội bộ</label>
+                  <input
+                    id="system-email"
+                    type="email"
+                    autoComplete="username"
+                    maxLength={256}
+                    required
+                    placeholder="ten@viego.local"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    disabled={busy}
+                  />
+                </>
+              ) : null}
               {inlineError('email', 'email-error')}
               {accountUnavailable ? (
                 <p className="system-account-status" id="system-account-status" role="status">

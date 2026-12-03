@@ -94,3 +94,21 @@ test('verify path encodes the public code', () => {
   assert.equal(trips.verifyPath('a_b-C'), '/verify/a_b-C');
   assert.equal(trips.verifyPath('a/b'), '/verify/a%2Fb');
 });
+
+test('passenger count on depart/complete is optional, 0-100 when given', () => {
+  assert.equal(trips.parsePassengerCount(''), null);
+  assert.equal(trips.parsePassengerCount('  '), null);
+  assert.equal(trips.parsePassengerCount('0'), 0);
+  assert.equal(trips.parsePassengerCount('100'), 100);
+  assert.equal(trips.parsePassengerCount('101'), 'invalid');
+  assert.equal(trips.parsePassengerCount('-1'), 'invalid');
+  assert.equal(trips.parsePassengerCount('2.5'), 'invalid');
+});
+
+test('passenger count is prefilled from tickets boarded by the crew', () => {
+  assert.equal(trips.suggestedPassengerCount({ boardedCount: 14 }), '14');
+  assert.equal(trips.suggestedPassengerCount({ boardedCount: 0 }), '');
+  assert.equal(trips.suggestedPassengerCount({ boardedCount: null }), '');
+  assert.equal(trips.suggestedPassengerCount({}), '');
+  assert.equal(trips.suggestedPassengerCount({ boardedCount: 120 }), '');
+});

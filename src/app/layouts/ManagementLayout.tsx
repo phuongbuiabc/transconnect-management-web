@@ -14,7 +14,6 @@ const destinations: { path: string; label: string; permission: string; icon: Ico
   { path: 'services', label: 'Dịch vụ', permission: 'services.review', icon: 'shield' },
   { path: 'trips', label: 'Chuyến', permission: 'services.review', icon: 'vehicle' },
   { path: 'bookings', label: 'Đặt chỗ', permission: 'services.review', icon: 'check' },
-  { path: 'station', label: 'Bến xe (mô phỏng)', permission: 'stations.confirm', icon: 'check' },
   { path: 'locations', label: 'Địa điểm', permission: 'locations.manage', icon: 'locations' },
   { path: 'accounts', label: 'Tài khoản', permission: 'users.manage', icon: 'accounts' },
 ];
@@ -121,6 +120,13 @@ export function WorkspaceShell({
       trigger?.focus();
     };
   }, [mobile, menuOpen]);
+  // Thanh điều hướng ngang có thể cuộn: đưa mục đang mở vào tầm nhìn khi đổi trang.
+  useEffect(() => {
+    if (mobile) return;
+    sidebarRef.current
+      ?.querySelector<HTMLElement>('.nav-item[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [pathname, mobile, visibleDestinations.length]);
   function closeNavigation() {
     setMenuOpen(false);
     if (mobile) requestAnimationFrame(() => document.getElementById('main-content')?.focus());

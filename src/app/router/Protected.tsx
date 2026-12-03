@@ -4,6 +4,20 @@ import { useAuth } from '../../features/auth/hooks/useAuth';
 import { session } from '../../core/api/client';
 import { errorMessage } from '../../core/api/apiError';
 import { Brand, ErrorNotice, Loading } from '../../shared/ui';
+/** Quyền cần cho từng mục /admin/*, khớp menu AdminLayout và kiểm tra quyền phía Backend. */
+const adminSectionPermissions: Record<string, string> = {
+  organizations: 'organizations.manage',
+  drivers: 'organizations.manage',
+  services: 'services.review',
+  trips: 'services.review',
+  bookings: 'services.review',
+  locations: 'locations.manage',
+  accounts: 'users.manage',
+};
+function adminPermissionFor(pathname: string) {
+  const section = pathname.split('/')[2] ?? '';
+  return adminSectionPermissions[section] ?? 'organizations.manage';
+}
 export function Protected() {
   const auth = useAuth();
   const location = useLocation();
@@ -32,15 +46,9 @@ export function Protected() {
     auth.user.accountGroup !== 'InternalAdmin' ||
     !(location.pathname === '/admin'
       ? auth.user.permissions.some((permission) =>
-          ['organizations.manage', 'users.manage', 'locations.manage'].includes(permission),
+          Object.values(adminSectionPermissions).includes(permission),
         )
-      : auth.user.permissions.includes(
-          location.pathname.startsWith('/admin/locations')
-            ? 'locations.manage'
-            : location.pathname.startsWith('/admin/accounts')
-              ? 'users.manage'
-              : 'organizations.manage',
-        ))
+      : auth.user.permissions.includes(adminPermissionFor(location.pathname)))
   )
     return <Denied />;
   return <Outlet />;

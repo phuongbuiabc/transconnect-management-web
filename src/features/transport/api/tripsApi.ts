@@ -58,8 +58,12 @@ export const tripsApi = {
     t: Trip,
     action: 'depart' | 'complete' | 'cancel',
     reason: string,
+    passengerCount: number | null = null,
   ) =>
-    request<Trip>(trip(organizationId, t.id) + '/' + action, post({ reason, version: t.version })),
+    request<Trip>(
+      trip(organizationId, t.id) + '/' + action,
+      post({ reason, passengerCount, version: t.version }),
+    ),
   order: (organizationId: string, tripId: string, signal: AbortSignal) =>
     request<TransportOrder | null>(trip(organizationId, tripId) + '/transport-order', { signal }),
   issueOrder: (organizationId: string, tripId: string) =>
@@ -78,20 +82,6 @@ export const tripsApi = {
         to +
         (status ? '&status=' + encodeURIComponent(status) : ''),
       { signal },
-    ),
-
-  stationFind: (number: string, signal: AbortSignal) =>
-    request<TransportOrder>('/stations/transport-orders?number=' + encodeURIComponent(number), {
-      signal,
-    }),
-  stationConfirm: (
-    order: TransportOrder,
-    step: 'confirm-departure' | 'confirm-arrival',
-    passengerCount: number,
-  ) =>
-    request<TransportOrder>(
-      '/stations/transport-orders/' + order.id + '/' + step,
-      post({ passengerCount, version: order.version }),
     ),
 
   verify: (code: string, signal: AbortSignal) =>

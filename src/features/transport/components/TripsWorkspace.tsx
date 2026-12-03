@@ -11,7 +11,11 @@ import {
   crewProblems,
   crewRoleLabels,
   groupByDate,
+  orderActionLabels,
+  orderActorLabels,
   orderStatusLabels,
+  parsePassengerCount,
+  suggestedPassengerCount,
   quickTripProblems,
   serviceDateLabel,
   tripActionLabels,
@@ -471,6 +475,8 @@ function TripDetail({
   const [reason, setReason] = useState('');
   const [delay, setDelay] = useState<{ minutes: string; reason: string } | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  // Q-M3-010 C: nhà xe tự ghi xuất bến/đến nơi, kèm số khách (không bắt buộc) vào lệnh vận chuyển.
+  const [step, setStep] = useState<{ action: 'depart' | 'complete'; count: string } | null>(null);
   if (state.loading) return <Loading />;
   if (!state.data) return <ErrorNotice error={state.error} retry={state.reload} />;
   const { trip, order } = state.data;
@@ -516,7 +522,7 @@ function TripDetail({
                 type="button"
                 className="button primary"
                 disabled={state.busy || missing.length > 0}
-                onClick={() => act(() => tripsApi.action(organizationId, trip, 'depart', ''))}
+                onClick={() => setStep({ action: 'depart', count: suggestedPassengerCount(trip) })}
               >
                 Xuất bến
               </button>
@@ -525,7 +531,9 @@ function TripDetail({
                 type="button"
                 className="button primary"
                 disabled={state.busy}
-                onClick={() => act(() => tripsApi.action(organizationId, trip, 'complete', ''))}
+                onClick={() =>
+                  setStep({ action: 'complete', count: suggestedPassengerCount(trip) })
+                }
               >
                 Kết thúc chuyến
               </button>
@@ -552,6 +560,47 @@ function TripDetail({
               </button>
             ) : null}
           </div>
+        ) : null}
+        {step ? (
+          <form
+            className="inline-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const count = parsePassengerCount(step.count);
+              if (count === 'invalid') return;
+              const ok = await state.mutate(() =>
+                tripsApi.action(organizationId, trip, step.action, '', count),
+              );
+              if (ok) setStep(null);
+            }}
+          >
+            <label>
+              Số khách thực tế (không bắt buộc)
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                value={step.count}
+                onChange={(e) => setStep({ ...step, count: e.target.value })}
+              />
+            </label>
+            <button
+              className="button primary"
+              disabled={state.busy || parsePassengerCount(step.count) === 'invalid'}
+            >
+              {step.action === 'depart' ? 'Xác nhận xuất bến' : 'Xác nhận kết thúc'}
+            </button>
+            <button type="button" className="button secondary" onClick={() => setStep(null)}>
+              Đóng
+            </button>
+            <p className="partner-meta">
+              {trip.boardedCount
+                ? `Gợi ý từ ${trip.boardedCount} vé tổ lái đã soát lên xe, sửa được nếu có khách mua vé tại xe. `
+                : ''}
+              Nhà xe tự ghi nhận vào lệnh vận chuyển mô phỏng, không thay xác nhận của bến xe.
+            </p>
+          </form>
         ) : null}
         {delay ? (
           <form
@@ -690,21 +739,27 @@ function TripDetail({
               )}{' '}
               · <a href={verifyPath(order.publicCode)}>Trang kiểm tra công khai</a>
             </p>
-            {order.departurePassengerCount !== null ? (
+            {order.departureConfirmedAt ? (
               <p>
-                Bến xác nhận xuất bến: {order.departurePassengerCount} khách
-                {order.departureConfirmedAt
-                  ? ' lúc ' + vietnamDateTime(order.departureConfirmedAt)
+                Xuất bến lúc {vietnamDateTime(order.departureConfirmedAt)}
+                {order.departurePassengerCount !== null
+                  ? ' · ' + order.departurePassengerCount + ' khách'
                   : ''}
               </p>
             ) : null}
-            {order.arrivalPassengerCount !== null ? (
-              <p>Bến xác nhận đến bến: {order.arrivalPassengerCount} khách</p>
+            {order.arrivalConfirmedAt ? (
+              <p>
+                Đến nơi lúc {vietnamDateTime(order.arrivalConfirmedAt)}
+                {order.arrivalPassengerCount !== null
+                  ? ' · ' + order.arrivalPassengerCount + ' khách'
+                  : ''}
+              </p>
             ) : null}
             <ol className="transport-history">
               {order.events.map((e) => (
                 <li key={e.sequence}>
-                  {vietnamDateTime(e.occurredAt)} · {e.action} ({e.actorKind}) ·{' '}
+                  {vietnamDateTime(e.occurredAt)} · {orderActionLabels[e.action] ?? e.action} (
+                  {orderActorLabels[e.actorKind] ?? e.actorKind}) ·{' '}
                   <code title={e.hash}>{e.hash.slice(0, 12)}…</code>
                 </li>
               ))}
