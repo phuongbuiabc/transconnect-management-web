@@ -191,6 +191,8 @@
 .horizontal-workspace .page-heading .button {
   min-height: 46px;
   padding-inline: 20px;
+}
+.horizontal-workspace .page-heading .button:not(.primary) {
   border-color: #d6dcd0;
   background: transparent;
 }

@@ -95,6 +95,41 @@ export interface Revision {
   stops?: Stop[] | null;
 }
 
+/** Tuyến chuẩn dùng chung (NET-01): định danh tuyến để gắn quyền khai thác. */
+export interface OfficialRoute {
+  id: string;
+  code: string;
+  name: string;
+  stationALocationId: string;
+  stationAName: string;
+  stationBLocationId: string;
+  stationBName: string;
+  distanceKm: number | null;
+  status: 'Active' | 'Inactive';
+  statusReason: string | null;
+  source: string;
+  verificationStatus: OfficialRouteVerification;
+  version: number;
+}
+
+export type OfficialRouteVerification = 'HistoricalNotVerified' | 'CheckedAgainstSource';
+
+/** Không dùng chữ "đã xác minh": VieGo chỉ đối chiếu văn bản, không kết nối cơ quan nhà nước. */
+export const officialVerificationLabels: Record<OfficialRouteVerification, string> = {
+  HistoricalNotVerified: 'Văn bản cũ, chưa đối chiếu',
+  CheckedAgainstSource: 'Đã đối chiếu văn bản nguồn',
+};
+
+export interface OfficialRouteInput {
+  code: string;
+  name: string;
+  stationALocationId: string;
+  stationBLocationId: string;
+  distanceKm: number | null;
+  source: string;
+  verificationStatus: OfficialRouteVerification;
+}
+
 export interface TransportRoute {
   id: string;
   organizationId: string;
@@ -109,6 +144,8 @@ export interface TransportRoute {
   version: number;
   firstStopName: string | null;
   lastStopName: string | null;
+  /** Trống với tuyến tạo trước NET-01. */
+  officialRoute?: OfficialRoute | null;
 }
 
 export interface RouteDetail {

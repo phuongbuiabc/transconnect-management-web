@@ -6,6 +6,7 @@ import type { SharedLocation } from '../../locations/models/location';
 import { transportApi } from '../api/transportApi';
 import { tripsApi, type TripFilter } from '../api/tripsApi';
 import { coachAccess } from '../models/scheduleRules';
+import type { OfficialRoute } from '../models/transport';
 
 /** Đăng ký dịch vụ của tổ chức + danh mục loại dịch vụ. */
 export function useServiceRegistrations(organizationId: string) {
@@ -45,6 +46,44 @@ export function useAdminRegistrations(
     [page, status, serviceTypeCode, search],
   );
   return useFoundation(load);
+}
+
+export function useAdminOfficialRoutes(page: number, search: string, status: string) {
+  const load = useCallback(
+    (signal: AbortSignal) => transportApi.adminOfficialRoutes(page, search, status, signal),
+    [page, search, status],
+  );
+  return useFoundation(load);
+}
+
+/** Tra cứu tuyến chuẩn đang dùng; từ khoá trống trả về trang đầu của danh mục. */
+export function useOfficialRouteSearch(query: string) {
+  const [items, setItems] = useState<OfficialRoute[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLoading(true);
+      transportApi
+        .officialRoutes(query.trim(), controller.signal)
+        .then((page) => {
+          setItems(page.items);
+          setError(null);
+        })
+        .catch((failure) => {
+          if (!controller.signal.aborted) setError(failure);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+  return { items, loading, error };
 }
 
 export function useAdminRegistration(id: string) {

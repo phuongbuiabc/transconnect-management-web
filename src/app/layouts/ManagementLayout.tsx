@@ -12,6 +12,12 @@ const destinations: { path: string; label: string; permission: string; icon: Ico
   },
   { path: 'drivers', label: 'Tài xế', permission: 'organizations.manage', icon: 'drivers' },
   { path: 'services', label: 'Dịch vụ', permission: 'services.review', icon: 'shield' },
+  {
+    path: 'official-routes',
+    label: 'Tuyến chuẩn',
+    permission: 'services.review',
+    icon: 'document',
+  },
   { path: 'trips', label: 'Chuyến', permission: 'services.review', icon: 'vehicle' },
   { path: 'bookings', label: 'Đặt chỗ', permission: 'services.review', icon: 'check' },
   { path: 'locations', label: 'Địa điểm', permission: 'locations.manage', icon: 'locations' },

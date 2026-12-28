@@ -14,7 +14,7 @@ export default tseslint.config(
     rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
   },
   {
-    files: ['*.js', 'tests/**/*.mjs', 'scripts/**/*.mjs'],
+    files: ['*.js', '*.mjs', 'tests/**/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
 );

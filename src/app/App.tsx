@@ -33,6 +33,7 @@ import {
   AdminServiceDetailPage,
   AdminServicesPage,
 } from '../features/transport/pages/AdminServicesPage';
+import { AdminOfficialRoutesPage } from '../features/transport/pages/AdminOfficialRoutesPage';
 import { AdminTripsPage, OrderVerifyPage } from '../features/transport/pages/AdminTripsPage';
 function AdminLanding() {
   const auth = useAuth();
@@ -88,6 +89,7 @@ export default function App() {
           <Route path="locations" element={<LocationsPage />} />
           <Route path="services" element={<AdminServicesPage />} />
           <Route path="services/:id" element={<AdminServiceDetailPage />} />
+          <Route path="official-routes" element={<AdminOfficialRoutesPage />} />
           <Route path="trips" element={<AdminTripsPage />} />
           <Route path="bookings" element={<AdminBookingsPage />} />
         </Route>

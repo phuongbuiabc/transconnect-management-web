@@ -3,8 +3,15 @@ import { ErrorNotice, Loading } from '../../../shared/ui';
 import { EmptyRecords } from '../../../shared/ui/RecordLayout';
 import { transportApi } from '../api/transportApi';
 import { useRouteDetail, useRoutes, useSharedLocationSearch } from '../hooks/useTransport';
-import { publishProblems, stopsToInput } from '../models/scheduleRules';
-import { formatOffset, type Revision, type RouteDetail, type StopInput } from '../models/transport';
+import { publishProblems, stationStops, stopsToInput } from '../models/scheduleRules';
+import {
+  formatOffset,
+  type OfficialRoute,
+  type Revision,
+  type RouteDetail,
+  type StopInput,
+} from '../models/transport';
+import { OfficialRoutePicker, OfficialRouteSummary } from './OfficialRoutePicker';
 import { TransportStatus } from './TransportStatus';
 import '../transport.css';
 
@@ -20,6 +27,7 @@ export function RoutesWorkspace({
   const [selected, setSelected] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [official, setOfficial] = useState<OfficialRoute | null>(null);
   if (selected)
     return (
       <RouteEditor
@@ -40,12 +48,14 @@ export function RoutesWorkspace({
           className="panel partner-form"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!official) return;
             void state
               .mutate(async () => {
                 const created = await transportApi.createRoute(
                   organizationId,
                   code.trim(),
                   name.trim(),
+                  official.id,
                 );
                 setSelected(created.route.id);
               })
@@ -53,14 +63,26 @@ export function RoutesWorkspace({
                 if (ok) {
                   setCode('');
                   setName('');
+                  setOfficial(null);
                 }
               });
           }}
         >
           <h2>Tạo tuyến mới</h2>
+          <p className="partner-meta">
+            Chọn tuyến trong danh mục chung trước. Mã và tên bên dưới là cách nhà xe gọi nội bộ; giá
+            và lịch chạy vẫn do nhà xe quyết định.
+          </p>
+          <OfficialRoutePicker
+            value={official}
+            onChange={(route) => {
+              setOfficial(route);
+              if (route && !name.trim()) setName(route.name);
+            }}
+          />
           <div className="form-row">
             <label>
-              Mã tuyến
+              Mã nội bộ
               <input
                 required
                 maxLength={50}
@@ -83,7 +105,7 @@ export function RoutesWorkspace({
             </label>
           </div>
           <div className="partner-actions">
-            <button className="button primary" disabled={state.busy}>
+            <button className="button primary" disabled={state.busy || !official}>
               Tạo tuyến
             </button>
           </div>
@@ -119,6 +141,12 @@ export function RoutesWorkspace({
                     <strong>{route.code}</strong>
                     <br />
                     <small>{route.name}</small>
+                    <br />
+                    <small>
+                      {route.officialRoute
+                        ? 'Tuyến chuẩn ' + route.officialRoute.code
+                        : 'Chưa gắn tuyến chuẩn'}
+                    </small>
                   </td>
                   <td>
                     {route.firstStopName
@@ -249,6 +277,7 @@ function RouteHeader({
   const [name, setName] = useState(route.name);
   const [reason, setReason] = useState('');
   const [toggling, setToggling] = useState(false);
+  const [linking, setLinking] = useState<OfficialRoute | null>(null);
   const active = route.status === 'Active';
   return (
     <section className="panel partner-record">
@@ -259,6 +288,43 @@ function RouteHeader({
         <TransportStatus value={route.status} />
       </div>
       {route.statusReason ? <p className="partner-meta">Lý do: {route.statusReason}</p> : null}
+      {route.officialRoute ? (
+        <p>
+          Tuyến chuẩn: <OfficialRouteSummary route={route.officialRoute} />
+        </p>
+      ) : (
+        <div className="notice">
+          <strong>Tuyến chưa gắn với tuyến chuẩn</strong>
+          <p>
+            Tuyến vẫn chạy bình thường. Hãy gắn mã để hồ sơ khai thác được đối chiếu đúng tuyến.
+          </p>
+          {canOperate ? (
+            <>
+              <OfficialRoutePicker value={linking} onChange={setLinking} />
+              {linking ? (
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={busy}
+                  onClick={() =>
+                    void mutate(() =>
+                      transportApi.updateRoute(
+                        organizationId,
+                        route,
+                        route.code,
+                        route.name,
+                        linking.id,
+                      ),
+                    )
+                  }
+                >
+                  Gắn tuyến {linking.code}
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      )}
       {canOperate ? (
         <form
           className="form-row"
@@ -270,7 +336,7 @@ function RouteHeader({
           }}
         >
           <label>
-            Mã tuyến
+            Mã nội bộ
             <input required maxLength={50} value={code} onChange={(e) => setCode(e.target.value)} />
           </label>
           <label>
@@ -383,7 +449,8 @@ function DraftEditor({
   const [query, setQuery] = useState('');
   const search = useSharedLocationSearch(query);
   const dirty = JSON.stringify(saved) !== JSON.stringify(stops) || (draft.note ?? '') !== note;
-  const problems = publishProblems(stops);
+  const official = detail.route.officialRoute ?? null;
+  const problems = publishProblems(stops, official);
   const routeId = detail.route.id;
   function patch(index: number, change: Partial<StopInput>) {
     setStops(stops.map((stop, i) => (i === index ? { ...stop, ...change } : stop)));
@@ -404,6 +471,23 @@ function DraftEditor({
         Điểm dừng chọn từ địa điểm dùng chung đã được VieGo duyệt. Thời gian tính từ lúc xe rời điểm
         đầu. Bản nháp không ảnh hưởng lịch đang chạy cho tới khi công bố.
       </p>
+      {canOperate && official && stops.length === 0 ? (
+        <div className="partner-actions">
+          {[false, true].map((reverse) => {
+            const filled = stationStops(official, reverse);
+            return (
+              <button
+                key={String(reverse)}
+                type="button"
+                className="button secondary"
+                onClick={() => setStops(filled)}
+              >
+                Điền {filled[0].name} → {filled[1].name}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       <ol className="route-stops editable">
         {stops.map((stop, index) => (
           <li key={stop.sharedLocationId}>
