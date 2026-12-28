@@ -1,0 +1,21 @@
+/* DOC-01: giấy tờ khai thác. Dùng token màu và lớp sẵn có. */
+.document-detail {
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.missing-documents {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.missing-documents > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.document-date {
+  white-space: nowrap;
+}

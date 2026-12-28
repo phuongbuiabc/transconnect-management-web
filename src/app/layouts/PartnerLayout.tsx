@@ -38,6 +38,8 @@ function PartnerShell() {
         { path: '/partner/vehicles', label: 'Phương tiện', icon: 'vehicle' },
         { path: '/partner/services', label: 'Dịch vụ', icon: 'shield' },
       );
+      if (partner.isOwner)
+        destinations.push({ path: '/partner/documents', label: 'Giấy tờ', icon: 'document' });
       if (coach.canView)
         destinations.push(
           { path: '/partner/routes', label: 'Tuyến', icon: 'locations' },

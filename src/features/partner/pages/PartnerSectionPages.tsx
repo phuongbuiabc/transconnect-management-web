@@ -9,6 +9,7 @@ import {
   OrganizationProfile,
   OrganizationVehicles,
 } from '../../foundation/components/OrganizationSections';
+import { DocumentsWorkspace } from '../../documents/components/DocumentsWorkspace';
 import { LocationsPage } from '../../locations/pages/LocationsPage';
 import { BookingsWorkspace } from '../../booking/components/BookingsWorkspace';
 import { CoachGate } from '../../transport/components/CoachGate';
@@ -118,6 +119,18 @@ export function PartnerServicesPage() {
           onChanged={partner.reload}
         />
       )}
+    </MemberPage>
+  );
+}
+
+export function PartnerDocumentsPage() {
+  return (
+    <MemberPage
+      title="Giấy tờ khai thác"
+      description="Giấy phép, thông báo khai thác tuyến và phù hiệu xe"
+      ownerOnly
+    >
+      {(id) => <DocumentsWorkspace key={id} organizationId={id} />}
     </MemberPage>
   );
 }

@@ -113,3 +113,9 @@ test('TC-DOC-010 form catches wrong files before upload', () => {
   assert.equal(count({ subjectId: '' }), 1);
   assert.equal(count({ subjectId: '', documentType: 'TRANSPORT_LICENCE' }), 0);
 });
+
+test('server timestamps are UTC and shown as the Vietnamese day', () => {
+  assert.equal(model.submittedLabel('2026-12-28T19:10:00.123'), '29/12/2026');
+  assert.equal(model.submittedLabel('2026-12-28T19:10:00Z'), '29/12/2026');
+  assert.equal(model.submittedLabel('2026-12-28T16:59:00'), '28/12/2026');
+});

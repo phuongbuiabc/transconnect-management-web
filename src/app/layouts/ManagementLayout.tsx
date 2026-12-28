@@ -18,6 +18,7 @@ const destinations: { path: string; label: string; permission: string; icon: Ico
     permission: 'services.review',
     icon: 'document',
   },
+  { path: 'documents', label: 'Giấy tờ', permission: 'services.review', icon: 'document' },
   { path: 'trips', label: 'Chuyến', permission: 'services.review', icon: 'vehicle' },
   { path: 'bookings', label: 'Đặt chỗ', permission: 'services.review', icon: 'check' },
   { path: 'locations', label: 'Địa điểm', permission: 'locations.manage', icon: 'locations' },
