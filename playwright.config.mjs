@@ -2,6 +2,13 @@ import { defineConfig } from '@playwright/test';
 
 // Test đầu cuối chỉ chạy với DB test: Host E2E cổng 5268 phải đang bật và đã nạp dữ liệu
 // (TransConnect-Backend/scripts/e2e). Cổng 5174 để không đụng trang dev đang mở ở 5173.
+// Bản E2E thứ hai (Start-E2EHost.ps1 -Instance Docs): E2E_INSTANCE=Docs → Host 5269, trang 5175.
+const [api, port] =
+  process.env.E2E_INSTANCE === 'Docs'
+    ? ['http://localhost:5269', 5175]
+    : ['http://localhost:5268', 5174];
+process.env.E2E_API = api;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   testMatch: '*.e2e.mjs',
@@ -10,16 +17,16 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:5174',
+    baseURL: 'http://localhost:' + port,
     channel: 'chrome',
     locale: 'vi-VN',
     timezoneId: 'Asia/Ho_Chi_Minh',
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: 'npm run dev -- --port 5174 --strictPort',
-    url: 'http://localhost:5174',
+    command: 'npm run dev -- --port ' + port + ' --strictPort',
+    url: 'http://localhost:' + port,
     reuseExistingServer: !process.env.CI,
-    env: { VITE_API_BASE_URL: 'http://localhost:5268' },
+    env: { VITE_API_BASE_URL: api },
   },
 });

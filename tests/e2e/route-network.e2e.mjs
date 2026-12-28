@@ -1,33 +1,37 @@
 import { expect, test } from '@playwright/test';
+import { API, call, login, signIn } from './support.mjs';
 
-// Tài khoản hư cấu của DB TransConnectE2E, xem TransConnect-Backend/testdata/e2e/README.md.
-const API = 'http://localhost:5268';
-const PASSWORD = 'E2e@123456';
-
-async function call(request, method, path, { token, data, status = 200 } = {}) {
-  const response = await request.fetch(API + path, {
-    method,
-    data,
-    headers: token ? { Authorization: 'Bearer ' + token } : {},
+/** DOC-01: công bố tuyến mới cần thông báo khai thác được duyệt. */
+async function grantPermit(request, admin, code) {
+  const owner = await login(request, 'owner.songma@e2e.test', 'Operator');
+  const context = await call(request, 'GET', '/operator/context', { token: owner });
+  const found = await call(request, 'GET', '/official-routes?search=' + code, { token: owner });
+  const response = await request.fetch(
+    `${API}/organizations/${context.memberships[0].organizationId}/operating-documents`,
+    {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + owner },
+      multipart: {
+        documentType: 'ROUTE_PERMIT',
+        subjectId: found.items[0].id,
+        number: 'TB-' + code,
+        issuedOn: '2026-12-01',
+        issuedBy: 'Sở (giả lập)',
+        syntheticDataConfirmed: 'true',
+        file: {
+          name: 'tb.pdf',
+          mimeType: 'application/pdf',
+          buffer: Buffer.from('%PDF-1.4 giả lập'),
+        },
+      },
+    },
+  );
+  expect(response.status(), await response.text()).toBe(200);
+  const document = (await response.json()).data;
+  await call(request, 'POST', `/operating-documents/admin/${document.id}/review`, {
+    token: admin,
+    data: { decision: 'Approved', version: document.version },
   });
-  expect(response.status(), method + ' ' + path + ' ' + (await response.text())).toBe(status);
-  return (await response.json()).data;
-}
-
-async function login(request, email, accountGroup) {
-  const data = await call(request, 'POST', '/auth/login', {
-    data: { email, password: PASSWORD, accountGroup },
-  });
-  return data.accessToken;
-}
-
-async function signIn(page, portal, email) {
-  await page.goto('/login/' + portal);
-  if (portal === 'admin') await page.locator('#email').selectOption('other');
-  await page.locator(portal === 'admin' ? '#system-email' : '#email').fill(email);
-  await page.locator('#password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).not.toHaveURL(/login/);
 }
 
 async function stationId(request, token, code) {
@@ -95,6 +99,7 @@ test('TC-NET-001/002/003 admin thêm tuyến chuẩn, nhà xe chọn và công b
   await page.getByRole('button', { name: 'Thêm', exact: true }).first().click();
   await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
   await expect(page.getByText('Có thay đổi chưa lưu.')).toBeHidden();
+  await grantPermit(request, admin, code);
   await page.getByRole('button', { name: /^Công bố bản/ }).click();
   await expect(page.getByRole('heading', { name: /^Bản đang công bố/ })).toBeVisible();
   expect(errors).toEqual([]);
