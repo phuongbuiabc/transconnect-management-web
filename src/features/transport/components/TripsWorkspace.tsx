@@ -214,7 +214,7 @@ export function TripsWorkspace({
           <section key={date} className="trip-day">
             <h3>{serviceDateLabel(date)}</h3>
             <div className="table-scroll" tabIndex={0} role="region" aria-label={'Chuyến ' + date}>
-              <table>
+              <table className="trip-table">
                 <thead>
                   <tr>
                     <th scope="col">Giờ</th>
