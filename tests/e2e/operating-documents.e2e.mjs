@@ -184,3 +184,79 @@ test('TC-DOC-007/008/009/010 cảnh báo thu hồi, chặn nhà xe khác, chặn
     'đã bị thu hồi',
   );
 });
+
+test('TC-DOC-005 duyệt dịch vụ xe khách mới cần giấy phép vận tải được duyệt', async ({
+  page,
+  request,
+}) => {
+  // Mỗi lần chạy tạo một nhà xe mới để làm lại được.
+  const stamp = Date.now();
+  const email = `owner.doc005.${stamp}@e2e.test`;
+  const phone = '09' + String(stamp).slice(-8);
+  const name = 'Nhà xe thử ' + stamp;
+  await call(request, 'POST', '/auth/register', {
+    data: {
+      accountGroup: 'Operator',
+      email,
+      password: 'E2e@123456',
+      fullName: 'Chủ xe thử',
+      phoneNumber: phone,
+    },
+  });
+  const applicant = await login(request, email, 'Operator');
+  const { id: org } = await call(request, 'POST', '/organizations', {
+    token: applicant,
+    data: {
+      name,
+      registrationNumber: String(stamp).slice(-10),
+      requestedServiceTypes: ['FIXED_ROUTE_COACH'],
+      legalEntityType: 'Enterprise',
+      registeredAddress: 'Số 1',
+      contactPhone: phone,
+      contactEmail: email,
+    },
+  });
+  const admin = await login(request, 'admin@e2e.test', 'InternalAdmin');
+  await call(request, 'POST', `/organizations/${org}/review`, {
+    token: admin,
+    data: { approved: true, note: 'Test' },
+  });
+
+  await signIn(page, 'admin', 'admin@e2e.test');
+  await page.goto('/admin/services');
+  await page.getByPlaceholder('Tên đơn vị hoặc mã số thuế…').fill(name);
+  await page
+    .getByRole('row', { name: new RegExp(name) })
+    .getByRole('link')
+    .click();
+  const approve = async () => {
+    await page.getByRole('button', { name: 'Duyệt dịch vụ' }).click();
+    await page.getByRole('button', { name: 'Xác nhận' }).click();
+  };
+  await approve();
+  await expect(page.getByRole('alert')).toContainText('giấy phép kinh doanh vận tải');
+
+  const owner = await login(request, email, 'Operator');
+  const response = await request.fetch(`${API}/organizations/${org}/operating-documents`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + owner },
+    multipart: {
+      documentType: 'TRANSPORT_LICENCE',
+      number: 'GP-' + stamp,
+      issuedOn: day(-10),
+      issuedBy: 'Sở (giả lập)',
+      coversFixedRoute: 'true',
+      syntheticDataConfirmed: 'true',
+      file: { name: 'gp.pdf', ...PDF },
+    },
+  });
+  expect(response.status(), await response.text()).toBe(200);
+  const licence = (await response.json()).data;
+  await call(request, 'POST', `/operating-documents/admin/${licence.id}/review`, {
+    token: admin,
+    data: { decision: 'Approved', version: licence.version },
+  });
+  await page.reload();
+  await approve();
+  await expect(page.getByRole('button', { name: 'Tạm ngưng dịch vụ' })).toBeVisible();
+});
