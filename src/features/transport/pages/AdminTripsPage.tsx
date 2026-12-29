@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ErrorNotice, Loading } from '../../../shared/ui';
-import { EmptyRecords, PageHeader } from '../../../shared/ui/RecordLayout';
+import { EmptyRecords, PageHeader, Pagination } from '../../../shared/ui/RecordLayout';
 import { useAdminTrips, useOrderVerification } from '../hooks/useTransport';
 import { vietnamToday } from '../models/scheduleRules';
 import {
+  TRIP_LIST_LIMIT,
   addDays,
   crewRoleLabels,
   groupByDate,
   orderStatusLabels,
   serviceDateLabel,
+  tripPage,
   tripStatusLabels,
   vietnamDateTime,
   vietnamTime,
@@ -21,8 +23,15 @@ export function AdminTripsPage() {
   const today = vietnamToday();
   const [from, setFrom] = useState(today);
   const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
   const to = addDays(from, 6);
   const state = useAdminTrips(from, to, status);
+  const list = tripPage(state.data ?? [], page);
+  const show = (nextFrom: string, nextStatus: string) => {
+    setFrom(nextFrom);
+    setStatus(nextStatus);
+    setPage(1);
+  };
   return (
     <>
       <PageHeader
@@ -33,7 +42,7 @@ export function AdminTripsPage() {
         <button
           type="button"
           className="button secondary"
-          onClick={() => setFrom(addDays(from, -7))}
+          onClick={() => show(addDays(from, -7), status)}
         >
           ‹ Tuần trước
         </button>
@@ -43,13 +52,13 @@ export function AdminTripsPage() {
         <button
           type="button"
           className="button secondary"
-          onClick={() => setFrom(addDays(from, 7))}
+          onClick={() => show(addDays(from, 7), status)}
         >
           Tuần sau ›
         </button>
         <label>
           Trạng thái{' '}
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select value={status} onChange={(e) => show(from, e.target.value)}>
             <option value="">Tất cả</option>
             {Object.entries(tripStatusLabels).map(([value, label]) => (
               <option key={value} value={value}>
@@ -69,7 +78,7 @@ export function AdminTripsPage() {
           description="Không có chuyến trong khoảng ngày này."
         />
       ) : (
-        groupByDate(state.data).map(([date, trips]) => (
+        groupByDate(list.rows).map(([date, trips]) => (
           <section key={date} className="trip-day">
             <h3>{serviceDateLabel(date)}</h3>
             <div className="table-scroll" tabIndex={0} role="region" aria-label={'Chuyến ' + date}>
@@ -77,6 +86,7 @@ export function AdminTripsPage() {
                 <thead>
                   <tr>
                     <th scope="col">Giờ</th>
+                    <th scope="col">Nhà xe</th>
                     <th scope="col">Tuyến</th>
                     <th scope="col">Xe / tổ lái</th>
                     <th scope="col">Lệnh</th>
@@ -87,6 +97,7 @@ export function AdminTripsPage() {
                   {trips.map((t) => (
                     <tr key={t.id}>
                       <td>{vietnamTime(t.departureAt)}</td>
+                      <td>{t.organizationName ?? '—'}</td>
                       <td>
                         <strong>{t.routeCode}</strong>
                         <br />
@@ -131,6 +142,20 @@ export function AdminTripsPage() {
           </section>
         ))
       )}
+      {state.data?.length ? (
+        <Pagination
+          page={list.page}
+          totalPages={list.totalPages}
+          total={state.data.length}
+          loading={state.loading}
+          onChange={setPage}
+        />
+      ) : null}
+      {(state.data?.length ?? 0) >= TRIP_LIST_LIMIT ? (
+        <p role="status">
+          Chỉ hiện {TRIP_LIST_LIMIT} chuyến đầu của khoảng ngày này. Lọc thêm để xem phần còn lại.
+        </p>
+      ) : null}
     </>
   );
 }
