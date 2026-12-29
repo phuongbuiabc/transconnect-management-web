@@ -215,13 +215,6 @@ export interface VehicleSeatLayout {
 export type ScheduleStatus = 'Draft' | 'Active' | 'Paused' | 'Ended';
 export type ParticipationMode = 'InformationOnly' | 'RequestConfirmation' | 'InstantBooking';
 
-export const scheduleStatusLabels: Record<ScheduleStatus, string> = {
-  Draft: 'Nháp',
-  Active: 'Đang chạy',
-  Paused: 'Tạm dừng',
-  Ended: 'Đã kết thúc',
-};
-
 export const modeLabels: Record<ParticipationMode, string> = {
   InformationOnly: 'Chỉ hiển thị thông tin',
   RequestConfirmation: 'Khách gửi yêu cầu, nhà xe xác nhận',

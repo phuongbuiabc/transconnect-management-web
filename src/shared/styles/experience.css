@@ -389,27 +389,6 @@
 .horizontal-workspace .record-actions .text-link {
   font-size: 13px;
 }
-.login-layout {
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-}
-.login-story {
-  background: var(--brand-primary);
-}
-.login-story .brand-symbol {
-  background: white;
-  color: var(--red);
-}
-.login-story .brand small,
-.story-copy > p:last-child,
-.story-footer {
-  color: #ffedeb;
-}
-.login-capabilities > span {
-  color: #fff4f2;
-}
-.login-capabilities svg {
-  color: var(--gold);
-}
 .session-note {
   display: flex;
   align-items: flex-start;
@@ -696,8 +675,5 @@
   }
   .horizontal-workspace .app-footer {
     padding: 20px 18px;
-  }
-  .login-layout {
-    grid-template-columns: 1fr;
   }
 }
