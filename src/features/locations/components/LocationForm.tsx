@@ -7,16 +7,20 @@ import { PlaceSearch } from './PlaceSearch';
 import { ErrorNotice } from '../../../shared/ui';
 export function LocationForm({
   initial,
+  allowStationCode,
   busy,
   onSave,
   onCancel,
 }: {
   initial: SharedLocation | null;
+  allowStationCode: boolean;
   busy: boolean;
   onSave: (value: LocationInput) => void;
   onCancel: () => void;
 }) {
   const [province, setProvince] = useState(initial?.provinceCode ?? '');
+  const [type, setType] = useState(initial?.type ?? 'BusStation');
+  const [stationCode, setStationCode] = useState(initial?.stationCode ?? '');
   const [name, setName] = useState(initial?.name ?? '');
   const [address, setAddress] = useState(initial?.addressDetail ?? '');
   const [ward, setWard] = useState(initial?.wardCode ?? '');
@@ -51,7 +55,10 @@ export function LocationForm({
         const form = new FormData(event.currentTarget);
         onSave({
           name: String(form.get('name')),
-          type: String(form.get('type')),
+          type,
+          ...(allowStationCode
+            ? { stationCode: type === 'BusStation' ? stationCode.trim() : '' }
+            : {}),
           datasetId,
           provinceCode: province,
           wardCode: ward,
@@ -88,7 +95,7 @@ export function LocationForm({
           </label>
           <label>
             Loại
-            <select name="type" defaultValue={initial?.type ?? 'BusStation'}>
+            <select name="type" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="BusStation">Bến xe</option>
               <option value="PickupPoint">Điểm đón/trả</option>
               <option value="Warehouse">Kho hàng</option>
@@ -96,6 +103,20 @@ export function LocationForm({
               <option value="Other">Khác</option>
             </select>
           </label>
+          {allowStationCode && type === 'BusStation' ? (
+            <label>
+              Mã bến (không bắt buộc)
+              <input
+                inputMode="numeric"
+                pattern="[0-9]{4}"
+                maxLength={4}
+                title="4 chữ số: 2 số tỉnh và 2 số bến"
+                placeholder="2911"
+                value={stationCode}
+                onChange={(e) => setStationCode(e.target.value)}
+              />
+            </label>
+          ) : null}
           <label>
             Tỉnh/thành
             <select

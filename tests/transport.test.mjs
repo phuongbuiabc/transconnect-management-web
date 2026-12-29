@@ -176,3 +176,24 @@ test('fare draft converts thousands to VND, drops blanks and requires first to l
   draft.cells['a>b'].price = '1,5';
   assert.equal(fare.fareProblems(draft, fareStops).length, 1);
 });
+
+const official = {
+  code: '2936.1105.A',
+  stationALocationId: 'gb',
+  stationAName: 'Giáp Bát',
+  stationBLocationId: 'th',
+  stationBName: 'Phía Bắc Thanh Hoá',
+  distanceKm: 160,
+};
+
+test('TC-NET-003/004 terminals must match the official route in either direction', () => {
+  for (const reverse of [false, true])
+    assert.deepEqual(rules.publishProblems(rules.stationStops(official, reverse), official), []);
+  const stops = rules.stationStops(official, false);
+  const wrong = [stops[0], { ...stops[1], sharedLocationId: 'ss' }];
+  assert.ok(rules.publishProblems(wrong, official).some((p) => p.includes('2936.1105.A')));
+  const loop = [stops[0], { ...stops[1], sharedLocationId: 'gb' }];
+  assert.ok(rules.publishProblems(loop, official).length > 0);
+  // Tuyến cũ chưa gắn tuyến chuẩn không bị kiểm tra bến.
+  assert.deepEqual(rules.publishProblems(wrong, null), []);
+});

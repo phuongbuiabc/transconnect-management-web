@@ -14,6 +14,7 @@ import { PartnerInvitationsPage } from '../features/partner/pages/PartnerInvitat
 import { PartnerRegisterPage } from '../features/partner/pages/PartnerRegisterPage';
 import {
   PartnerAccountPage,
+  PartnerDocumentsPage,
   PartnerDriversPage,
   PartnerFaresPage,
   PartnerLocationsPage,
@@ -33,6 +34,8 @@ import {
   AdminServiceDetailPage,
   AdminServicesPage,
 } from '../features/transport/pages/AdminServicesPage';
+import { AdminOfficialRoutesPage } from '../features/transport/pages/AdminOfficialRoutesPage';
+import { AdminDocumentsPage } from '../features/documents/pages/AdminDocumentsPage';
 import { AdminTripsPage, OrderVerifyPage } from '../features/transport/pages/AdminTripsPage';
 function AdminLanding() {
   const auth = useAuth();
@@ -69,6 +72,7 @@ export default function App() {
         <Route path="profile" element={<PartnerProfilePage />} />
         <Route path="locations" element={<PartnerLocationsPage />} />
         <Route path="services" element={<PartnerServicesPage />} />
+        <Route path="documents" element={<PartnerDocumentsPage />} />
         <Route path="routes" element={<PartnerRoutesPage />} />
         <Route path="seat-layouts" element={<PartnerSeatLayoutsPage />} />
         <Route path="schedules" element={<PartnerSchedulesPage />} />
@@ -88,6 +92,8 @@ export default function App() {
           <Route path="locations" element={<LocationsPage />} />
           <Route path="services" element={<AdminServicesPage />} />
           <Route path="services/:id" element={<AdminServiceDetailPage />} />
+          <Route path="official-routes" element={<AdminOfficialRoutesPage />} />
+          <Route path="documents" element={<AdminDocumentsPage />} />
           <Route path="trips" element={<AdminTripsPage />} />
           <Route path="bookings" element={<AdminBookingsPage />} />
         </Route>

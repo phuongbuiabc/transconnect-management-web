@@ -112,3 +112,18 @@ test('passenger count is prefilled from tickets boarded by the crew', () => {
   assert.equal(trips.suggestedPassengerCount({}), '');
   assert.equal(trips.suggestedPassengerCount({ boardedCount: 120 }), '');
 });
+
+test('long trip lists are cut into pages in departure order, and a stale page falls back to the last one', () => {
+  const list = Array.from({ length: 45 }, (_, i) => ({
+    ...base,
+    id: String(i),
+    departureAt: new Date(Date.UTC(2026, 11, 1, 0, 45 - i)).toISOString(),
+  }));
+  const first = trips.tripPage(list, 1);
+  assert.equal(first.rows.length, 20);
+  assert.equal(first.rows[0].id, '44');
+  assert.deepEqual([first.page, first.totalPages], [1, 3]);
+  const last = trips.tripPage(list, 9);
+  assert.deepEqual([last.page, last.rows.length], [3, 5]);
+  assert.deepEqual(trips.tripPage([], 1), { rows: [], page: 1, totalPages: 1 });
+});

@@ -12,3 +12,7 @@ dist/
 .taste-skill/
 .impeccable/review/
 .impeccable/questions/
+
+# Công cụ agent chạy ở máy
+.claude-flow/
+.codegraph/

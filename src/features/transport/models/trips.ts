@@ -56,6 +56,8 @@ export interface Trip {
   version: number;
   stops?: TripStop[] | null;
   events?: TripEvent[] | null;
+  /** Chỉ có ở danh sách của Admin và app tài xế. */
+  organizationName?: string | null;
   /** Chỉ có ở chi tiết chuyến: số vé tổ lái đã soát lên xe. */
   boardedCount?: number | null;
 }
@@ -230,6 +232,20 @@ export function tripReadiness(trip: Trip): string[] {
   if (!trip.order) missing.push('Chưa cấp lệnh vận chuyển');
   else if (trip.order.status === 'Issued') missing.push('Tài xế chưa nhận lệnh');
   return missing;
+}
+
+export const TRIPS_PER_PAGE = 20;
+/** Máy chủ trả tối đa chừng này chuyến mỗi lần; chạm mức này nghĩa là có thể còn chuyến chưa hiện. */
+export const TRIP_LIST_LIMIT = 500;
+
+/** Cắt danh sách chuyến theo trang; trang vượt quá (vừa đổi bộ lọc) thì về trang cuối. */
+export function tripPage(trips: Trip[], page: number) {
+  const totalPages = Math.max(1, Math.ceil(trips.length / TRIPS_PER_PAGE));
+  const current = Math.min(Math.max(1, page), totalPages);
+  const rows = [...trips]
+    .sort((a, b) => a.departureAt.localeCompare(b.departureAt))
+    .slice((current - 1) * TRIPS_PER_PAGE, current * TRIPS_PER_PAGE);
+  return { rows, page: current, totalPages };
 }
 
 /** Nhóm chuyến theo ngày chạy, giữ thứ tự giờ xuất bến. */

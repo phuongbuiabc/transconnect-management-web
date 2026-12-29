@@ -1,4 +1,5 @@
 import type {
+  OfficialRoute,
   ParticipationMode,
   Registration,
   Schedule,
@@ -89,8 +90,34 @@ export function scheduleToInput(schedule: Schedule): ScheduleInput {
   };
 }
 
-/** Điều kiện công bố tuyến, khớp Backend RouteService.ValidateForPublish. */
-export function publishProblems(stops: StopInput[]): string[] {
+type Terminals = Pick<
+  OfficialRoute,
+  'code' | 'stationALocationId' | 'stationAName' | 'stationBLocationId' | 'stationBName'
+>;
+
+/** Hai điểm đầu/cuối theo tuyến chuẩn; giờ đến là ước tính 50 km/giờ, nhà xe sửa lại. */
+export function stationStops(
+  route: Terminals & Pick<OfficialRoute, 'distanceKm'>,
+  reverse: boolean,
+): StopInput[] {
+  const a = { sharedLocationId: route.stationALocationId, name: route.stationAName };
+  const b = { sharedLocationId: route.stationBLocationId, name: route.stationBName };
+  const [first, last] = reverse ? [b, a] : [a, b];
+  const common = { addressDetail: '', dwellMinutes: null };
+  return [
+    { ...first, ...common, allowPickup: true, allowDropoff: false, offsetMinutes: 0 },
+    {
+      ...last,
+      ...common,
+      allowPickup: false,
+      allowDropoff: true,
+      offsetMinutes: Math.max(30, Math.round((route.distanceKm ?? 50) * 1.2)),
+    },
+  ];
+}
+
+/** Điều kiện công bố tuyến, khớp Backend RouteService.ValidateForPublish và OfficialRouteService.CheckPublishAsync. */
+export function publishProblems(stops: StopInput[], official?: Terminals | null): string[] {
   const problems: string[] = [];
   if (stops.length < 2) problems.push('Tuyến cần ít nhất 2 điểm dừng.');
   if (stops.length && !stops[0].allowPickup) problems.push('Điểm đầu phải cho đón khách.');
@@ -104,6 +131,14 @@ export function publishProblems(stops: StopInput[]): string[] {
     if (!stop.allowPickup && !stop.allowDropoff)
       problems.push(`Điểm ${i + 1}: phải cho đón, trả hoặc cả hai.`);
   });
+  if (official && stops.length >= 2) {
+    const ends = [stops[0].sharedLocationId, stops[stops.length - 1].sharedLocationId];
+    const { stationALocationId: a, stationBLocationId: b } = official;
+    if (!((ends[0] === a && ends[1] === b) || (ends[0] === b && ends[1] === a)))
+      problems.push(
+        `Tuyến ${official.code} phải bắt đầu và kết thúc tại ${official.stationAName} và ${official.stationBName}.`,
+      );
+  }
   return problems;
 }
 

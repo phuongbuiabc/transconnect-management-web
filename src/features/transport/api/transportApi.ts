@@ -3,6 +3,8 @@ import type { PagedResult } from '../../../core/api/contracts';
 import type {
   FareInput,
   FareTable,
+  OfficialRoute,
+  OfficialRouteInput,
   Registration,
   RouteDetail,
   Schedule,
@@ -80,16 +82,48 @@ export const transportApi = {
       post({ note, version: route.version }),
     ),
 
+  officialRoutes: (search: string, signal: AbortSignal) =>
+    request<PagedResult<OfficialRoute>>(
+      '/official-routes?pageSize=20&search=' + encodeURIComponent(search),
+      { signal },
+    ),
+  adminOfficialRoutes: (page: number, search: string, status: string, signal: AbortSignal) =>
+    request<PagedResult<OfficialRoute>>(
+      '/official-routes/admin?pageSize=20&pageNumber=' +
+        page +
+        (status ? '&status=' + encodeURIComponent(status) : '') +
+        (search ? '&search=' + encodeURIComponent(search) : ''),
+      { signal },
+    ),
+  saveOfficialRoute: (input: OfficialRouteInput, current: OfficialRoute | null) =>
+    current
+      ? request<OfficialRoute>(
+          '/official-routes/admin/' + current.id,
+          put({ ...input, version: current.version }),
+        )
+      : request<OfficialRoute>('/official-routes/admin', post(input)),
+  setOfficialRouteActive: (route: OfficialRoute, active: boolean, note: string) =>
+    request<OfficialRoute>(
+      '/official-routes/admin/' + route.id + (active ? '/activate' : '/deactivate'),
+      post({ note, version: route.version }),
+    ),
+
   routes: (organizationId: string, signal: AbortSignal) =>
     request<TransportRoute[]>(org(organizationId) + '/routes', { signal }),
   route: (organizationId: string, id: string, signal: AbortSignal) =>
     request<RouteDetail>(org(organizationId) + '/routes/' + encodeURIComponent(id), { signal }),
-  createRoute: (organizationId: string, code: string, name: string) =>
-    request<RouteDetail>(org(organizationId) + '/routes', post({ code, name })),
-  updateRoute: (organizationId: string, route: TransportRoute, code: string, name: string) =>
+  createRoute: (organizationId: string, code: string, name: string, officialRouteId: string) =>
+    request<RouteDetail>(org(organizationId) + '/routes', post({ code, name, officialRouteId })),
+  updateRoute: (
+    organizationId: string,
+    route: TransportRoute,
+    code: string,
+    name: string,
+    officialRouteId?: string,
+  ) =>
     request<RouteDetail>(
       org(organizationId) + '/routes/' + route.id,
-      put({ code, name, version: route.version }),
+      put({ code, name, officialRouteId, version: route.version }),
     ),
   createDraft: (organizationId: string, routeId: string) =>
     request<RouteDetail>(org(organizationId) + '/routes/' + routeId + '/revisions', {

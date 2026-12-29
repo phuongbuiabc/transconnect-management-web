@@ -25,6 +25,8 @@ export interface LocationInput {
   accessInstructions: string;
   reason: string;
   confirmationMethod?: string;
+  /** Mã bến 4 số, chỉ Admin nhập; bỏ trống trong request = giữ mã cũ, chuỗi rỗng = xoá. */
+  stationCode?: string | null;
 }
 export interface SharedLocation extends Omit<LocationInput, 'reason' | 'accessInstructions'> {
   id: string;

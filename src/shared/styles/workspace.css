@@ -424,23 +424,6 @@ label {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex: none;
-}
-.workspace-badge {
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #566273;
-}
-.workspace-badge svg {
-  width: 15px;
-  height: 15px;
-}
 .logout-button {
   display: inline-flex;
   align-items: center;
@@ -798,8 +781,7 @@ td small {
   flex-wrap: wrap;
 }
 .review-actions > button:not(.button),
-.foundation-workspace > button:not(.button),
-.partner-page button:not(.button) {
+.foundation-workspace > button:not(.button) {
   min-height: 40px;
   padding: 8px 14px;
   border: 1px solid var(--line);
@@ -847,10 +829,6 @@ td small {
 .records-page .review-note-field textarea {
   margin-top: 7px;
 }
-.records-page .record-empty {
-  padding: 52px 24px;
-  text-align: center;
-}
 .record-actions {
   display: flex;
   align-items: center;
@@ -863,24 +841,6 @@ td small {
 }
 .record-actions .text-link {
   font-size: 11px;
-}
-.login-capabilities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 32px;
-}
-.login-capabilities > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #c2cad6;
-  font-size: 11px;
-}
-.login-capabilities svg {
-  width: 17px;
-  height: 17px;
-  color: #e6bd4c;
 }
 
 .locations-page {
@@ -1035,44 +995,6 @@ td small {
 .locations-empty p {
   font-size: 12px;
 }
-
-.login-layout {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  background: #fff;
-}
-.login-story {
-  background: var(--rail);
-  padding: 40px 56px;
-}
-.story-copy {
-  padding: 64px 0;
-}
-.story-copy h2 {
-  font-size: 48px;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-  font-weight: 600;
-  margin: 0 0 24px;
-}
-.story-copy h2 em {
-  color: var(--gold);
-}
-.story-copy > p:last-child {
-  font-size: 14px;
-  color: #bbc4d0;
-  line-height: 1.8;
-  max-width: 38ch;
-}
-.story-footer {
-  color: #afb9c8;
-  font-size: 11px;
-}
-.road-art {
-  display: none;
-}
-.login-form-area {
-  padding: 52px 48px 80px;
-}
 .login-card {
   max-width: 390px;
 }
@@ -1090,9 +1012,6 @@ td small {
   font-size: 11px;
   color: var(--muted);
 }
-.login-card .login-option {
-  font-size: 12px;
-}
 .login-card input:not([type='checkbox']),
 .login-card select {
   font-size: 14px;
@@ -1103,48 +1022,8 @@ td small {
   font-size: 13px;
   min-height: 46px;
 }
-.login-footer {
-  font-size: 10px;
-}
 .password-toggle {
   font-size: 12px;
-}
-.partner-page {
-  max-width: 1280px;
-  padding: 32px 36px;
-  margin: auto;
-}
-.partner-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 32px;
-}
-.partner-overview {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-.partner-page > .recovery-card {
-  padding: 24px;
-  margin-block: 24px;
-  max-width: 760px;
-}
-.partner-page details {
-  margin-block: 20px;
-  padding: 20px;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.partner-page summary {
-  font-weight: 600;
-  cursor: pointer;
 }
 .menu-close {
   display: none;
@@ -1167,12 +1046,6 @@ td small {
   }
   .topbar {
     padding-inline: 24px;
-  }
-  .login-story {
-    padding: 36px;
-  }
-  .story-copy h2 {
-    font-size: 40px;
   }
 }
 @media (max-width: 900px) {
@@ -1234,15 +1107,6 @@ td small {
   }
   .detail-grid {
     grid-template-columns: 1fr;
-  }
-  .workspace-badge {
-    display: none;
-  }
-  .login-story {
-    padding: 32px;
-  }
-  .story-copy h2 {
-    font-size: 34px;
   }
 }
 @media (max-width: 760px) {
@@ -1308,9 +1172,6 @@ td small {
   }
   .topbar {
     padding-inline: 18px;
-  }
-  .topbar-actions {
-    gap: 0;
   }
   .logout-button {
     font-size: 11px;
@@ -1385,20 +1246,6 @@ td small {
   .records-page .review-note-field {
     margin-inline: 18px;
   }
-  .login-layout {
-    grid-template-columns: 1fr;
-  }
-  .login-story {
-    display: none;
-  }
-  .login-form-area {
-    min-height: 100dvh;
-    padding: 28px 24px 72px;
-  }
-  .mobile-brand {
-    display: block;
-    margin-bottom: 48px;
-  }
   .login-card {
     max-width: 430px;
     margin: auto 0;
@@ -1409,17 +1256,6 @@ td small {
   .login-card input:not([type='checkbox']),
   .login-card select {
     font-size: 16px;
-  }
-  .partner-page {
-    padding: 24px 18px;
-  }
-  .partner-overview {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .partner-page h1 {
-    font-size: 25px;
   }
   .locations-heading h1 {
     font-size: 25px;

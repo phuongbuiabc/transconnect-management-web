@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ErrorNotice, Loading } from '../../../shared/ui';
 import { TripBookings } from '../../booking/components/TripBookings';
-import { EmptyRecords } from '../../../shared/ui/RecordLayout';
+import { EmptyRecords, Pagination } from '../../../shared/ui/RecordLayout';
 import { tripsApi, type TripFilter } from '../api/tripsApi';
 import { useTripDetail, useTrips } from '../hooks/useTransport';
 import { vietnamToday } from '../models/scheduleRules';
 import {
+  TRIP_LIST_LIMIT,
   addDays,
   crewOf,
   crewProblems,
@@ -19,6 +20,7 @@ import {
   quickTripProblems,
   serviceDateLabel,
   tripActionLabels,
+  tripPage,
   tripReadiness,
   tripStatusLabels,
   verifyPath,
@@ -77,19 +79,25 @@ export function TripsWorkspace({
   initialTripId?: string | null;
 }) {
   const today = vietnamToday();
-  const [filter, setFilter] = useState<TripFilter>({
+  const [page, setPage] = useState(1);
+  const [filter, applyFilter] = useState<TripFilter>({
     from: today,
     to: addDays(today, 6),
     routeId: '',
     status: '',
     unassigned: false,
   });
+  const setFilter = (next: TripFilter) => {
+    applyFilter(next);
+    setPage(1);
+  };
   const [selected, setSelected] = useState<string | null>(initialTripId);
   const [creating, setCreating] = useState(false);
   const state = useTrips(organizationId, filter);
   if (state.loading) return <Loading />;
   if (!state.data) return <ErrorNotice error={state.error} retry={state.reload} />;
   const data = state.data;
+  const list = tripPage(data.trips, page);
   const routes = data.routes.filter((r) => r.status === 'Active' && r.currentRevisionId);
   const shift = (days: number) =>
     setFilter({ ...filter, from: addDays(filter.from, days), to: addDays(filter.to, days) });
@@ -210,11 +218,11 @@ export function TripsWorkspace({
           description="Kích hoạt lịch chạy để hệ thống sinh chuyến, hoặc tạo chuyến nhanh."
         />
       ) : (
-        groupByDate(data.trips).map(([date, trips]) => (
+        groupByDate(list.rows).map(([date, trips]) => (
           <section key={date} className="trip-day">
             <h3>{serviceDateLabel(date)}</h3>
             <div className="table-scroll" tabIndex={0} role="region" aria-label={'Chuyến ' + date}>
-              <table>
+              <table className="trip-table">
                 <thead>
                   <tr>
                     <th scope="col">Giờ</th>
@@ -308,6 +316,20 @@ export function TripsWorkspace({
           </section>
         ))
       )}
+      {data.trips.length ? (
+        <Pagination
+          page={list.page}
+          totalPages={list.totalPages}
+          total={data.trips.length}
+          loading={state.busy}
+          onChange={setPage}
+        />
+      ) : null}
+      {data.trips.length >= TRIP_LIST_LIMIT ? (
+        <p role="status">
+          Chỉ hiện {TRIP_LIST_LIMIT} chuyến đầu của khoảng ngày này. Lọc thêm để xem phần còn lại.
+        </p>
+      ) : null}
     </div>
   );
 }

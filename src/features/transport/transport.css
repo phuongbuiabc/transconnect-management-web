@@ -262,9 +262,47 @@ button.seat-cell {
   display: grid;
   gap: 0.75rem;
 }
+/* Nằm trong .partner-list (justify-items: start): phải tự giãn đủ ngang, nếu không
+   khung cuộn của bảng co về bề rộng cột đầu và mọi ô bị dồn theo chiều dọc. */
 .trip-day {
   display: grid;
   gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+/* Bảng chuyến: cột Giờ hẹp (bỏ min-width 220px chung của td:first-child), tên tài xế không
+   bị cắt giữa chữ; màn hẹp cuộn ngang trong .table-scroll. */
+@media (min-width: 761px) {
+  /* Giữ .sr-only (position: absolute) của ô tiêu đề trong khung cuộn, không kéo giãn trang. */
+  .trip-day .table-scroll {
+    position: relative;
+  }
+  .trip-day .table-scroll .trip-table {
+    min-width: 860px;
+  }
+  .trip-day .table-scroll .trip-table td {
+    overflow-wrap: normal;
+  }
+  .trip-day .table-scroll .trip-table td:first-child {
+    min-width: 0;
+    width: 6.5rem;
+    white-space: nowrap;
+  }
+  .trip-day .table-scroll .trip-table td:nth-child(2) {
+    min-width: 14rem;
+  }
+  .trip-day .table-scroll .trip-table td:nth-child(3) {
+    min-width: 11rem;
+  }
+  .trip-day .table-scroll .trip-table td:nth-child(3) select {
+    width: 100%;
+  }
+  .trip-day .table-scroll .trip-table td:nth-child(4) {
+    min-width: 12rem;
+  }
+  .trip-day .table-scroll .trip-table td:last-child {
+    text-align: right;
+  }
 }
 .trip-day h3 {
   margin: 0.5rem 0 0;

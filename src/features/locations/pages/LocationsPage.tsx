@@ -69,6 +69,7 @@ function LocationsContent({ organizationId }: { organizationId?: string }) {
         <LocationForm
           key={editing?.id ?? 'new'}
           initial={editing}
+          allowStationCode={!organizationId}
           busy={state.busy}
           onCancel={() => setEditing(undefined)}
           onSave={(value) => {
@@ -181,7 +182,10 @@ function LocationsContent({ organizationId }: { organizationId?: string }) {
                         <Icon name="locations" />
                       </span>
                       <div>
-                        <h4>{item.name}</h4>
+                        <h4>
+                          {item.name}
+                          {item.stationCode ? ' · mã bến ' + item.stationCode : ''}
+                        </h4>
                         <p>
                           {item.addressDetail} · {item.latitude}, {item.longitude}
                         </p>
