@@ -127,3 +127,64 @@ test('long trip lists are cut into pages in departure order, and a stale page fa
   assert.deepEqual([last.page, last.rows.length], [3, 5]);
   assert.deepEqual(trips.tripPage([], 1), { rows: [], page: 1, totalPages: 1 });
 });
+
+test('TC-RECON reconciliation rows say what differs without calling it a violation', () => {
+  const at = (hhmm) => '2026-12-01T' + hhmm + ':00Z';
+  const departure = (difference, status, actual) =>
+    trips.tripCheckView({
+      code: 'DepartureTime',
+      status,
+      difference,
+      expectedAt: at('01:00'),
+      actualAt: at(actual),
+      expected: null,
+      actual: null,
+      note: null,
+    });
+  assert.deepEqual(departure(32, 'NeedsReview', '01:32'), {
+    title: 'Giờ xuất bến',
+    label: 'Cần kiểm tra',
+    tone: 'pending',
+    text: 'Dự kiến 08:00, bấm xuất bến 08:32: trễ 32 phút',
+    note: null,
+  });
+  assert.match(departure(-6, 'NeedsReview', '00:54').text, /07:54: sớm 6 phút$/);
+  assert.equal(departure(0, 'Match', '01:00').label, 'Khớp');
+  assert.match(departure(0, 'Match', '01:00').text, /08:00: đúng giờ$/);
+
+  const passengers = (expected, actual, difference, status) =>
+    trips.tripCheckView({ code: 'DeparturePassengers', status, difference, expected, actual });
+  assert.equal(
+    passengers(17, 20, 3, 'NeedsReview').text,
+    'Khai 20 khách, đã soát 17 vé lúc xuất bến: nhiều hơn 3',
+  );
+  assert.match(passengers(17, 15, -2, 'NeedsReview').text, /ít hơn 2$/);
+  assert.equal(passengers(17, 17, 0, 'Match').text, 'Khai 17 khách, đã soát 17 vé lúc xuất bến');
+  assert.deepEqual(
+    [
+      passengers(17, null, null, 'InsufficientData').label,
+      passengers(17, null, null, 'InsufficientData').text,
+    ],
+    ['Chưa đủ dữ liệu', 'Không khai số khách, đã soát 17 vé lúc xuất bến'],
+  );
+
+  const running = trips.tripCheckView({
+    code: 'RunningTime',
+    status: 'NeedsReview',
+    difference: -151,
+    expected: 300,
+    actual: 149,
+    note: 'Xe hỏng',
+  });
+  assert.equal(running.text, 'Dự kiến 5 giờ, chạy 2 giờ 29 phút');
+  assert.equal(running.note, 'Xe hỏng');
+  assert.doesNotMatch(JSON.stringify(running), /vi phạm/i);
+});
+
+test('TC-EARLY a reason is needed only before the time given by the server', () => {
+  const trip = { reasonRequiredBefore: '2026-12-01T03:30:00' };
+  assert.equal(trips.needsEndReason(trip, new Date('2026-12-01T03:29:59Z')), true);
+  assert.equal(trips.needsEndReason(trip, new Date('2026-12-01T03:30:00Z')), false);
+  assert.equal(trips.needsEndReason({ reasonRequiredBefore: null }, new Date(0)), false);
+  assert.equal(trips.needsEndReason({}, new Date(0)), false);
+});
