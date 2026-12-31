@@ -36,7 +36,7 @@ test('Kết thúc sớm phải ghi lý do; khối đối chiếu nêu chỗ cầ
     (t) => t.source === 'Manual' && t.status === 'Scheduled',
   );
   const order = await as('POST', `${root}/${trip.id}/transport-order`, {});
-  await call(request, 'POST', `/me/trips/${trip.id}/transport-order/acknowledge`, {
+  await call(request, 'POST', `/drivers/me/trips/${trip.id}/transport-order/acknowledge`, {
     token: driver,
     data: { version: order.version },
   });
@@ -47,7 +47,7 @@ test('Kết thúc sớm phải ghi lý do; khối đối chiếu nêu chỗ cầ
     .first()
     .getByRole('button', { name: 'Chi tiết' })
     .click();
-  const block = page.locator('section', {
+  const block = page.locator('section.panel', {
     has: page.getByRole('heading', { name: 'Đối chiếu chuyến' }),
   });
   await expect(page.getByRole('button', { name: 'Xuất bến', exact: true })).toBeEnabled();

@@ -12,6 +12,7 @@ import {
   crewProblems,
   crewRoleLabels,
   groupByDate,
+  needsEndReason,
   orderActionLabels,
   orderActorLabels,
   orderStatusLabels,
@@ -20,6 +21,7 @@ import {
   quickTripProblems,
   serviceDateLabel,
   tripActionLabels,
+  tripCheckView,
   tripPage,
   tripReadiness,
   tripStatusLabels,
@@ -29,6 +31,7 @@ import {
   type CrewInput,
   type QuickTripInput,
   type Trip,
+  type TripCheck,
   type TripStatus,
 } from '../models/trips';
 import { modeLabels, type TransportRoute } from '../models/transport';
@@ -478,6 +481,34 @@ function QuickTripForm({
   );
 }
 
+function TripChecks({ checks }: { checks: TripCheck[] }) {
+  return (
+    <section className="panel">
+      <h3>Đối chiếu chuyến</h3>
+      <ul className="trip-checks">
+        {checks.map((check) => {
+          const view = tripCheckView(check);
+          return (
+            <li key={check.code}>
+              <strong>{view.title}</strong>
+              <span className={'status status-' + view.tone}>
+                <span aria-hidden="true" />
+                {view.label}
+              </span>
+              <p>{view.text}</p>
+              {view.note ? <p>Lý do: {view.note}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="partner-meta">
+        So kế hoạch với giờ bấm, số khách khai và vé đã soát. Khách trả tiền trên xe chưa được ghi
+        riêng nên số khách có thể lệch mà không sai.
+      </p>
+    </section>
+  );
+}
+
 function TripDetail({
   organizationId,
   tripId,
@@ -498,7 +529,12 @@ function TripDetail({
   const [delay, setDelay] = useState<{ minutes: string; reason: string } | null>(null);
   const [cancelling, setCancelling] = useState(false);
   // Q-M3-010 C: nhà xe tự ghi xuất bến/đến nơi, kèm số khách (không bắt buộc) vào lệnh vận chuyển.
-  const [step, setStep] = useState<{ action: 'depart' | 'complete'; count: string } | null>(null);
+  const [step, setStep] = useState<{
+    action: 'depart' | 'complete';
+    count: string;
+    note: string;
+    early: boolean;
+  } | null>(null);
   if (state.loading) return <Loading />;
   if (!state.data) return <ErrorNotice error={state.error} retry={state.reload} />;
   const { trip, order } = state.data;
@@ -544,7 +580,14 @@ function TripDetail({
                 type="button"
                 className="button primary"
                 disabled={state.busy || missing.length > 0}
-                onClick={() => setStep({ action: 'depart', count: suggestedPassengerCount(trip) })}
+                onClick={() =>
+                  setStep({
+                    action: 'depart',
+                    count: suggestedPassengerCount(trip),
+                    note: '',
+                    early: false,
+                  })
+                }
               >
                 Xuất bến
               </button>
@@ -554,7 +597,12 @@ function TripDetail({
                 className="button primary"
                 disabled={state.busy}
                 onClick={() =>
-                  setStep({ action: 'complete', count: suggestedPassengerCount(trip) })
+                  setStep({
+                    action: 'complete',
+                    count: suggestedPassengerCount(trip),
+                    note: '',
+                    early: needsEndReason(trip, new Date()),
+                  })
                 }
               >
                 Kết thúc chuyến
@@ -591,7 +639,7 @@ function TripDetail({
               const count = parsePassengerCount(step.count);
               if (count === 'invalid') return;
               const ok = await state.mutate(() =>
-                tripsApi.action(organizationId, trip, step.action, '', count),
+                tripsApi.action(organizationId, trip, step.action, step.note.trim(), count),
               );
               if (ok) setStep(null);
             }}
@@ -607,9 +655,24 @@ function TripDetail({
                 onChange={(e) => setStep({ ...step, count: e.target.value })}
               />
             </label>
+            {step.action === 'complete' ? (
+              <label>
+                {step.early ? 'Lý do kết thúc sớm' : 'Ghi chú (không bắt buộc)'}
+                <input
+                  value={step.note}
+                  maxLength={500}
+                  required={step.early}
+                  onChange={(e) => setStep({ ...step, note: e.target.value })}
+                />
+              </label>
+            ) : null}
             <button
               className="button primary"
-              disabled={state.busy || parsePassengerCount(step.count) === 'invalid'}
+              disabled={
+                state.busy ||
+                parsePassengerCount(step.count) === 'invalid' ||
+                (step.early && !step.note.trim())
+              }
             >
               {step.action === 'depart' ? 'Xác nhận xuất bến' : 'Xác nhận kết thúc'}
             </button>
@@ -617,6 +680,7 @@ function TripDetail({
               Đóng
             </button>
             <p className="partner-meta">
+              {step.early ? 'Chuyến chưa chạy được nửa thời gian dự kiến nên cần ghi lý do. ' : ''}
               {trip.boardedCount
                 ? `Gợi ý từ ${trip.boardedCount} vé tổ lái đã soát lên xe, sửa được nếu có khách mua vé tại xe. `
                 : ''}
@@ -691,6 +755,8 @@ function TripDetail({
           </form>
         ) : null}
       </section>
+
+      {trip.reconciliation?.length ? <TripChecks checks={trip.reconciliation} /> : null}
 
       <section className="panel">
         <h3>Xe và tổ lái</h3>

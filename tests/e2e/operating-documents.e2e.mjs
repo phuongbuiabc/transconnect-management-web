@@ -63,6 +63,8 @@ test('TC-DOC-001/002/003/004 nộp, từ chối có lý do, nộp lại, duyệt
   await expect(detail.getByRole('button', { name: 'Từ chối' })).toBeDisabled();
   await detail.getByLabel('Ghi chú').fill('Ảnh mờ');
   await detail.getByRole('button', { name: 'Từ chối' }).click();
+  // Nút cũng mang chữ "Từ chối": chờ nút biến mất mới chắc máy chủ đã ghi xong.
+  await expect(detail.getByRole('button', { name: 'Từ chối' })).toHaveCount(0);
   await expect(detail).toContainText('Từ chối');
 
   await switchTo(page, 'partner', 'owner.songma@e2e.test');

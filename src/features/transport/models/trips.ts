@@ -29,6 +29,18 @@ export interface TripEvent {
   createdAt: string;
 }
 
+/** Một mục đối chiếu do Backend tính (RECON-01); difference = thực tế trừ dự kiến. */
+export interface TripCheck {
+  code: string;
+  status: 'Match' | 'NeedsReview' | 'InsufficientData';
+  difference: number | null;
+  expectedAt?: string | null;
+  actualAt?: string | null;
+  expected?: number | null;
+  actual?: number | null;
+  note?: string | null;
+}
+
 export interface Trip {
   id: string;
   organizationId: string;
@@ -60,6 +72,10 @@ export interface Trip {
   organizationName?: string | null;
   /** Chỉ có ở chi tiết chuyến: số vé tổ lái đã soát lên xe. */
   boardedCount?: number | null;
+  /** Chuyến đang chạy: kết thúc trước giờ này phải ghi lý do. */
+  reasonRequiredBefore?: string | null;
+  /** Chỉ có ở chi tiết chuyến đã xuất bến. */
+  reconciliation?: TripCheck[] | null;
 }
 
 export interface TransportOrderEvent {
@@ -276,6 +292,54 @@ export function crewProblems(input: CrewInput): string[] {
   if (new Set(chosen).size !== chosen.length) problems.push('Một người chỉ giữ một vai trò.');
   if (!input.primaryDriverId && chosen.length) problems.push('Chọn tài xế chính trước.');
   return problems;
+}
+
+/** Kết thúc lúc này có phải ghi lý do không. Backend vẫn là nơi quyết định cuối cùng. */
+export function needsEndReason(trip: Pick<Trip, 'reasonRequiredBefore'>, now: Date) {
+  return !!trip.reasonRequiredBefore && now < parseUtc(trip.reasonRequiredBefore);
+}
+
+const checkTitles: Record<string, string> = {
+  DepartureTime: 'Giờ xuất bến',
+  DeparturePassengers: 'Số khách lúc xuất bến',
+  RunningTime: 'Thời gian chạy',
+};
+const checkLabels = {
+  Match: { label: 'Khớp', tone: 'approved' },
+  NeedsReview: { label: 'Cần kiểm tra', tone: 'pending' },
+  InsufficientData: { label: 'Chưa đủ dữ liệu', tone: 'neutral' },
+} as const;
+
+function duration(minutes: number) {
+  const [h, m] = [Math.floor(minutes / 60), minutes % 60];
+  return [h ? h + ' giờ' : '', m || !h ? m + ' phút' : ''].filter(Boolean).join(' ');
+}
+
+function checkText(c: TripCheck) {
+  const diff = c.difference ?? 0;
+  if (c.code === 'DepartureTime' && c.expectedAt && c.actualAt)
+    return (
+      `Dự kiến ${vietnamTime(c.expectedAt)}, bấm xuất bến ${vietnamTime(c.actualAt)}: ` +
+      (diff ? `${diff > 0 ? 'trễ' : 'sớm'} ${Math.abs(diff)} phút` : 'đúng giờ')
+    );
+  if (c.code === 'DeparturePassengers') {
+    const declared = c.actual == null ? 'Không khai số khách' : `Khai ${c.actual} khách`;
+    const gap = diff ? `: ${diff > 0 ? 'nhiều hơn' : 'ít hơn'} ${Math.abs(diff)}` : '';
+    return `${declared}, đã soát ${c.expected ?? 0} vé lúc xuất bến${gap}`;
+  }
+  if (c.code === 'RunningTime')
+    return `Dự kiến ${duration(c.expected ?? 0)}, chạy ${duration(c.actual ?? 0)}`;
+  return '';
+}
+
+/** Cách hiện một mục đối chiếu: chỉ nêu chỗ cần kiểm tra, không kết luận vi phạm. */
+export function tripCheckView(c: TripCheck) {
+  return {
+    title: checkTitles[c.code] ?? c.code,
+    ...checkLabels[c.status],
+    text: checkText(c),
+    note: c.note ?? null,
+  };
 }
 
 /** Đường dẫn trang kiểm tra công khai của lệnh (in thành QR khi in lệnh). */
