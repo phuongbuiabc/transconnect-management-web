@@ -465,7 +465,7 @@ try {
       await page.getByText(/^Kết thúc lúc/).waitFor();
       await page.getByRole('heading', { name: 'Đối chiếu chuyến' }).scrollIntoViewIfNeeded();
       await page.getByText('Khai 1 khách, đã soát 1 vé lúc xuất bến').waitFor();
-      await page.getByText('Lý do: Chay thu buoi demo').waitFor();
+      await page.getByText('Lý do: Chay thu buoi demo', { exact: true }).waitFor();
       await shot(web, '13-nha-xe-hoan-thanh');
       const order = await api(
         'GET',
